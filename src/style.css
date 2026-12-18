@@ -1,0 +1,413 @@
+﻿:root {
+ --charcoal: #14171c;
+ --stone: #3b3f46;
+ --fog: #cfd6de;
+ --white: #f4f6f8;
+ --gold: #d9b382;
+}
+
+* {
+ box-sizing: border-box;
+}
+
+html {
+ scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+ html {
+ scroll-behavior: auto;
+ }
+}
+
+body {
+ margin: 0;
+ background: var(--charcoal);
+ color: var(--white);
+ font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+ line-height: 1.6;
+ -webkit-font-smoothing: antialiased;
+}
+
+/* Canvas fixed behind everything; content scrolls above it. */
+#scene {
+ position: fixed;
+ inset: 0;
+ width: 100%;
+ height: 100%;
+ z-index: 0;
+ display: block;
+}
+
+/* Scroll track height is the only thing driving camera progress. */#scroll-track {
+ position: fixed;
+ inset: 0;
+ height: 100vh;
+ pointer-events: none;
+}
+
+/* Real scroll length comes from a spacer, so content is never pushed
+ below the fold by the track itself. */
+#scroll-spacer {
+ height: 700vh;
+ pointer-events: none;
+}
+
+
+.section {
+ min-height: 100vh;
+ display: flex;
+ flex-direction: column;
+ justify-content: center;
+ max-width: 46rem;
+ padding: 12vh 6vw;
+ /* Scrim keeps text legible over bright sky; no gold filter. */
+ background: linear-gradient(
+ 90deg,
+ rgba(20, 23, 28, 0.72) 0%,
+ rgba(20, 23, 28, 0.45) 60%,
+ rgba(20, 23, 28, 0) 100%
+ );
+}
+
+h1 {
+ font-size: clamp(2rem, 5.5vw, 4rem);
+ line-height: 1.12;
+ font-weight: 600;
+ letter-spacing: -0.02em;
+ margin: 0 0 1rem;
+}
+
+h2 {
+ font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+ font-weight: 600;
+ margin: 0 0 1.25rem;
+}
+
+h3 {
+ font-size: 1.05rem;
+ font-weight: 600;
+ margin: 0 0 0.35rem;
+}
+
+.lede {
+ font-size: clamp(1rem, 1.6vw, 1.2rem);
+ color: var(--fog);
+ max-width: 34rem;
+}
+
+.scroll-prompt {
+ margin-top: 3rem;
+ font-size: 0.8rem;
+ letter-spacing: 0.16em;
+ text-transform: uppercase;
+ color: var(--fog);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+ .scroll-prompt span {
+ display: inline-block;
+ animation: nudge 2.4s ease-in-out infinite;
+ }
+}
+
+@keyframes nudge {
+ 0%,
+ 100% {
+ transform: translateY(0);
+ }
+ 50% {
+ transform: translateY(5px);
+ }
+}
+
+.services {
+ list-style: none;
+ margin: 0;
+ padding: 0;
+ display: grid;
+ gap: 1rem;
+}
+
+.services li {
+ padding-left: 1rem;
+ border-left: 1px solid rgba(217, 179, 130, 0.5);
+}
+
+.project {
+ margin-bottom: 3rem;
+ padding: 1.75rem;
+ border: 1px solid rgba(244, 246, 248, 0.14);
+ border-radius: 4px;
+ background: rgba(20, 23, 28, 0.55);
+ backdrop-filter: blur(6px);
+}
+
+/* Screenshots keep each project's own visual identity intact -- the mountain
+ only frames them, it never restyles them. */
+.project-shot {
+ margin: -1.75rem -1.75rem 1.5rem;
+ overflow: hidden;
+ border-bottom: 1px solid rgba(244, 246, 248, 0.14);
+}
+
+.project-shot img {
+ display: block;
+ width: 100%;
+ height: auto;
+ transition: transform 0.6s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+ .project:hover .project-shot img,
+ .project:focus-within .project-shot img {
+ transform: scale(1.03);
+ }
+}
+
+.portrait {
+ width: 120px;
+ height: 120px;
+ object-fit: cover;
+ border-radius: 50%;
+ border: 1px solid rgba(217, 179, 130, 0.5);
+ margin-bottom: 1.5rem;
+}
+
+.project-index {
+ margin: 0 0 0.5rem;
+ font-size: 0.75rem;
+ letter-spacing: 0.2em;
+ color: rgba(207, 214, 222, 0.5);
+}
+
+.project-discipline {
+ font-size: 0.82rem;
+ letter-spacing: 0.1em;
+ text-transform: uppercase;
+ color: var(--gold);
+ margin: 0 0 0.75rem;
+}
+
+.project-tags {
+ margin: 0.75rem 0 1rem;
+ font-size: 0.85rem;
+ color: var(--fog);
+}
+
+.project-links {
+ display: flex;
+ gap: 1rem;
+}
+
+.services p {
+ margin: 0;
+ font-size: 0.9rem;
+ color: var(--fog);
+}
+
+.platforms {
+ margin-top: 2.5rem;
+ font-size: 0.78rem;
+ letter-spacing: 0.06em;
+ color: rgba(207, 214, 222, 0.65);
+}
+
+.availability {
+ margin-top: 2rem;
+ font-size: 0.78rem;
+ letter-spacing: 0.14em;
+ text-transform: uppercase;
+ color: var(--gold);
+}
+
+.direct {
+ margin-top: 1.5rem;
+ font-size: 0.9rem;
+ color: var(--fog);
+}
+
+.stats {
+ display: flex;
+ gap: 2.5rem;
+ margin: 2.5rem 0 0;
+}
+
+.stats dt {
+ font-size: 1.75rem;
+ font-weight: 600;
+ color: var(--gold);
+}
+
+.stats dd {
+ margin: 0;
+ font-size: 0.78rem;
+ letter-spacing: 0.1em;
+ text-transform: uppercase;
+ color: var(--fog);
+}
+
+a {
+ color: var(--white);
+ text-decoration: underline;
+ text-underline-offset: 3px;
+}
+
+a:hover,
+a:focus-visible {
+ color: var(--gold);
+}
+
+.cta {
+ align-self: flex-start;
+ margin-top: 1.5rem;
+ padding: 0.85rem 1.75rem;
+ border: 1px solid var(--gold);
+ border-radius: 2px;
+ text-decoration: none;
+ letter-spacing: 0.06em;
+}
+
+.cta:hover,
+.cta:focus-visible {
+ background: var(--gold);
+ color: var(--charcoal);
+}
+
+.nav {
+ position: fixed;
+ top: 0;
+ right: 0;
+ z-index: 20;
+ display: flex;
+ gap: 1.25rem;
+ padding: 1.25rem 1.5rem;
+ font-size: 0.8rem;
+ letter-spacing: 0.08em;
+ text-transform: uppercase;
+}
+
+.nav a {
+ text-decoration: none;
+ opacity: 0.75;
+}
+
+.nav a:hover,
+.nav a:focus-visible {
+ opacity: 1;
+ color: var(--gold);
+}
+
+.skip-link {
+ position: absolute;
+ left: -9999px;
+ z-index: 100;
+ padding: 0.75rem 1rem;
+ background: var(--charcoal);
+}
+
+.skip-link:focus {
+ left: 1rem;
+ top: 1rem;
+}
+
+#preloader {
+ position: fixed;
+ inset: 0;
+ z-index: 50;
+ display: grid;
+ place-items: center;
+ background: #0d0f12;
+ transition: opacity 1.2s ease;
+}
+
+#preloader.is-hidden {
+ opacity: 0;
+ pointer-events: none;
+}
+
+.preloader-mark {
+ margin: 0 0 1.25rem;
+ font-size: 0.9rem;
+ letter-spacing: 0.4em;
+ color: var(--fog);
+}
+
+.preloader-track {
+ width: 180px;
+ height: 1px;
+ background: rgba(207, 214, 222, 0.25);
+ overflow: hidden;
+}
+
+#preloader-bar {
+ height: 100%;
+ background: var(--gold);
+ transform: scaleX(0);
+ transform-origin: left;
+ transition: transform 0.3s linear;
+}
+
+.preloader-status {
+ margin: 1rem 0 0;
+ font-size: 0.7rem;
+ letter-spacing: 0.14em;
+ text-transform: uppercase;
+ color: rgba(207, 214, 222, 0.6);
+}
+
+/* WebGL failure: static, readable fallback -- never a blank screen. */
+.no-webgl #scene {
+ display: none;
+}
+
+.no-webgl #scroll-track {
+ height: auto;
+}
+
+.no-webgl .section {
+ background: none;
+ min-height: auto;
+ padding: 8vh 6vw;
+}
+
+@media (prefers-reduced-motion: reduce) {
+ *,
+ *::before,
+ *::after {
+ animation-duration: 0.01ms !important;
+ animation-iteration-count: 1 !important;
+ transition-duration: 0.01ms !important;
+ }
+}
+
+@media (max-width: 768px) {
+ .nav {
+ gap: 0.9rem;
+ padding: 1rem;
+ font-size: 0.7rem;
+ }
+
+ .section {
+ padding: 10vh 5vw;
+ }
+
+ .stats {
+ gap: 1.5rem;
+ }
+
+ .stats dt {
+ font-size: 1.4rem;
+ }
+}
+
+
+
+/* Content is lifted above the scroll track so the opening section sits at
+ the top of the document and is never pushed below the fold. */
+#content {
+ position: relative;
+ z-index: 10;
+ margin-top: -100vh;
+}
+
