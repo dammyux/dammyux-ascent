@@ -26,11 +26,27 @@ export function createSky() {
  varying vec3 vWorldPos;
  void main() {
  vec3 dir = normalize(vWorldPos);
- float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
- vec3 col = mix(uHorizon, uZenith, pow(h, 0.85));
- // tight sun bloom to sell early-morning light
- float sun = pow(max(dot(dir, uSunDir), 0.0), 64.0);
- col += uSunColor * sun * 0.85;
+
+ // Height above horizon drives the blue-to-warm gradient.
+ float h = clamp(dir.y, -1.0, 1.0);
+
+ // Mie-style forward scattering around the sun: the bright halo that makes
+ // low light read as atmospheric rather than painted.
+ float sunDot = max(dot(dir, uSunDir), 0.0);
+ float mie = pow(sunDot, 8.0) * 0.35;
+ float glow = pow(sunDot, 2.0) * 0.12;
+
+ // Zenith deepens overhead; horizon warms and desaturates.
+ vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.6));
+ col = mix(col, uSunColor, mie + glow);
+
+ // Visible sun disc with a soft limb -- a hard dot looks fake at distance.
+ float disc = smoothstep(0.9994, 0.99975, sunDot);
+ col += uSunColor * disc * 3.0;
+
+ // Ground hemisphere darkens so the dome never glows below the ridge line.
+ col *= mix(0.35, 1.0, smoothstep(-0.15, 0.05, h));
+
  gl_FragColor = vec4(col, 1.0);
  }
  `, 
@@ -52,15 +68,16 @@ export function createCloudBanks({ count = 26 } = {}) {
  const material = new THREE.MeshBasicMaterial({
  color: 0xd8dde4,
  transparent: true,
- opacity: 0.16,
+ opacity: 0.22,
  depthWrite: false,
  fog: true,
  blending: THREE.AdditiveBlending,
  });
 
  for (let i = 0; i < count; i++) {
- const size = 320 + Math.random() * 520;
- const geo = new THREE.PlaneGeometry(size, size * 0.42);
+ // Flatter, wider banks sit in valleys; tall ones drift past summits.
+ const size = 420 + Math.random() * 700;
+ const geo = new THREE.PlaneGeometry(size, size * 0.3);
  const mesh = new THREE.Mesh(geo, material);
 
  const angle = (i / count) * Math.PI * 2 + Math.random() * 0.6;
@@ -116,6 +133,7 @@ export function setupLighting(scene) {
 }
 
 export function setupFog(scene) {
- scene.fog = new THREE.FogExp2(0xa8b3c0, 0.00042);
- return scene.fog;
+// Denser haze pushes distant ranges back, which is most of the depth cue.
+scene.fog = new THREE.FogExp2(0x9fadbe, 0.00055);
+return scene.fog;
 }

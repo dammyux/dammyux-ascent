@@ -33,22 +33,63 @@ function fbm(x, y, octaves = 6) {
  return sum;
 }
 
-// Radial falloff keeps the massif an island rather than an endless range.
-function massif(r) {
- const t = THREE.MathUtils.clamp(1 - r, 0, 1);
- return t * t * (3 - 2 * t);
+// Named peaks the camera can visit. Each is a cone with a concave profile,
+// blended rather than max'd so the saddles between them read as passes.
+// Positions are in the same normalised space as the terrain (0..1 across the
+// plane), so the layout survives any change to `size`.
+const PEAKS = [
+ { x: -0.22, z: 0.10, h: 1.00, r: 0.38 }, // main summit
+ { x: 0.18, z: -0.15, h: 0.82, r: 0.30 }, // secondary, ridge panorama
+ { x: 0.38, z: 0.22, h: 0.60, r: 0.24 }, // outlier spire
+ { x: -0.10, z: -0.38, h: 0.70, r: 0.26 }, // lower shoulder
+ { x: 0.00, z: 0.40, h: 0.55, r: 0.28 }, // northern buttress
+];
+
+function peakField(u, v) {
+ let total = 0;
+ let weightSum = 0;
+ for (const p of PEAKS) {
+ const d = Math.hypot(u - p.x, v - p.z);
+ if (d > p.r) continue;
+ const t = 1 - d / p.r;
+ // concave profile: steep near the summit, easing into the slopes
+ const cone = Math.pow(t, 1.6);
+ const w = cone * cone; // smoother weighting than a plain max
+ total += p.h * cone * w;
+ weightSum += w;
+ }
+ return weightSum > 0 ? total / weightSum : 0;
+}
+
+// Finite-difference surface normal, used to decide rock vs snow. Cheaper and
+// more reliable than reading the geometry attribute before it exists.
+function normalYAt(x, z, y, size) {
+ const e = size / 400;
+ const dx = heightAt(x + e, z, size) - heightAt(x - e, z, size);
+ const dz = heightAt(x, z + e, size) - heightAt(x, z - e, size);
+ // normal = (-dx, 2e, -dz) normalised
+ const len = Math.hypot(dx, 2 * e, dz);
+ return len > 0 ? (2 * e) / len : 1;
 }
 
 function heightAt(x, z, size) {
- const r = Math.hypot(x, z) / (size * 0.5);
- const base = fbm(x * 0.012 + 40, z * 0.012 + 40, 6);
+ const u = x / size;
+ const v = z / size;
+
+ const base = peakField(u, v);
+ if (base <= 0.001) return 0;
+
  // ridged component: sharp crests, the visual signature of alpine rock
  const ridge = 1 - Math.abs(fbm(x * 0.006 - 20, z * 0.006 - 20, 4) * 2 - 1);
  const detail = fbm(x * 0.06, z * 0.06, 3) * 0.25;
- let h = (base * 0.6 + ridge * 0.75 + detail) * massif(r);
- // asymmetric summit: bias elevation toward +X so the peak is off-centre
- h *= 1 + 0.25 * (x / (size * 0.5));
- return Math.max(h * 120, 0);
+
+ let h = base * (110 + ridge * 55 + detail * 16);
+
+ // Worn crests: convex ridges pull down slightly so they look eroded
+ // rather than extruded.
+ h -= Math.max(0, fbm(x * 0.01 + 5, z * 0.01 + 5, 2) * 2 - 0.6) * 8;
+
+ return Math.max(h, 0);
 }
 
 export function createMountain({ size = 2000, segments = 220 } = {}) {
@@ -71,9 +112,20 @@ export function createMountain({ size = 2000, segments = 220 } = {}) {
  pos.setY(i, y);
 
  // slope drives vegetation/rock mix; steep faces stay bare rock
- const t = THREE.MathUtils.clamp(y / 90, 0, 1);
+ const t = THREE.MathUtils.clamp(y / 130, 0, 1);
  tmp.copy(rock).lerp(earth, THREE.MathUtils.smoothstep(t, 0.1, 0.45));
  tmp.lerp(snow, THREE.MathUtils.smoothstep(t, 0.72, 0.95));
+
+ // Slope drives surface type: steep faces stay bare rock, flats collect snow
+ // and scree. Elevation alone made every peak look equally smooth.
+ const slope = Math.max(0, 1 - normalYAt(x, z, y, size));
+ const bareRock = THREE.MathUtils.smoothstep(slope, 0.35, 0.7);
+ tmp.lerp(rock, bareRock * 0.85);
+
+ // Fine mottling breaks up the flat vertex-colour gradient.
+ const mottle = (hash(x * 0.4, z * 0.4) - 0.5) * 0.08;
+ tmp.offsetHSL(0, mottle * 0.3, mottle);
+
  colors[i * 3] = tmp.r;
  colors[i * 3 + 1] = tmp.g;
  colors[i * 3 + 2] = tmp.b;
