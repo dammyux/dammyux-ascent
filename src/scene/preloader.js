@@ -19,6 +19,8 @@ export function createPreloader({ scene, camera, renderer }) {
  // MeshPhysicalMaterial with transmission forces an extra render pass every
  // frame. A polished standard material reads as glass here at a fraction of
  // the cost, which matters because this runs before anything else loads.
+ // The sphere is only a few units across and sits close to the camera, so it
+ // must opt out of scene fog or it disappears entirely at this scale.
  const sphere = new THREE.Mesh(
  new THREE.SphereGeometry(1.1, 48, 24),
  new THREE.MeshStandardMaterial({
@@ -28,6 +30,8 @@ export function createPreloader({ scene, camera, renderer }) {
  envMapIntensity: 1.4,
  transparent: true,
  opacity: 1,
+ fog: false,
+ depthTest: false,
  }),
  );
  sphere.name = "preloaderSphere";
@@ -69,6 +73,10 @@ export function createPreloader({ scene, camera, renderer }) {
  const START_POS = new THREE.Vector3(620, 300, 900);
  const START_TARGET = new THREE.Vector3(0, 180, 0);
 
+ // The object is parked a short distance in front of the opening camera rather
+ // than out in the terrain, which is why it was previously invisible: a 1.1
+ // unit sphere four hundred units away is a sub-pixel dot.
+
  const _from = new THREE.Vector3();
  const _look = new THREE.Vector3();
 
@@ -81,7 +89,9 @@ export function createPreloader({ scene, camera, renderer }) {
 
  // Object sits between the opening camera and the peak; pushing through it
  // lands the viewer on the journey's opening pose.
- sphere.position.copy(START_POS).lerp(START_TARGET, 0.35);
+ // Parked ~14 units ahead of the opening camera: big enough to read as a
+ // sculptural object, close enough that fog never swallows it.
+ sphere.position.copy(START_POS).lerp(START_TARGET, 0.975);
 
  function setProgress(p) {
  if (bar) bar.style.transform = `scaleX(${p})`;
